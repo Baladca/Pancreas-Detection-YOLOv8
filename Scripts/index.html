@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Pancreas Detection</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        .loader {
+            border: 4px solid #e5e7eb;
+            border-top: 4px solid #3b82f6;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+            display: none;
+            margin: auto;
+            margin-top: 20px;
+        }
+        @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+    </style>
+</head>
+<body class="bg-gray-100 min-h-screen flex items-center justify-center p-6">
+<div class="max-w-4xl w-full bg-white shadow-xl rounded-xl p-8">
+    <h1 class="text-3xl font-bold text-center text-blue-600 mb-6">
+        Pancreas Detection
+    </h1>
+
+    <div class="bg-gray-50 p-6 rounded-lg border border-gray-200">
+        <label class="block text-gray-800 font-medium mb-2">Upload CT Scan Image</label>
+        <input type="file" id="imageInput" accept="image/*"
+               class="block w-full text-gray-700 border border-gray-300 rounded-lg p-2 cursor-pointer bg-white">
+        <button onclick="uploadImage()"
+                class="mt-4 w-full bg-blue-600 text-white py-2 rounded-lg hover:bg-blue-700 transition">
+            Upload & Analyze
+        </button>
+    </div>
+
+    <div id="loader" class="loader"></div>
+
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mt-8">
+        <div>
+            <h2 class="text-xl font-semibold text-gray-800">Original Image</h2>
+            <img id="preview" class="mt-3 rounded-lg shadow-md w-full" />
+        </div>
+        <div>
+            <h2 class="text-xl font-semibold text-gray-800">Model Predicted Image</h2>
+            <img id="outputImage" class="mt-3 rounded-lg shadow-md w-full" />
+        </div>
+    </div>
+
+    <h2 class="text-xl font-semibold text-gray-800 mt-8">Detection Details</h2>
+    <pre id="result"
+         class="bg-black text-green-400 p-4 rounded-lg mt-2 h-60 overflow-auto shadow-inner"></pre>
+</div>
+
+<script>
+async function uploadImage() {
+    const input = document.getElementById("imageInput");
+    const loader = document.getElementById("loader");
+    const result = document.getElementById("result");
+
+    if (!input.files.length) {
+        alert("Please select an image!");
+        return;
+    }
+
+    const preview = document.getElementById("preview");
+    preview.src = URL.createObjectURL(input.files[0]);
+
+    loader.style.display = "block";
+    result.textContent = "Processing...";
+
+    const formData = new FormData();
+    formData.append("file", input.files[0]);
+
+    try {
+        const response = await fetch("/predict", { 
+            method: "POST",
+            body: formData
+        });
+
+        if (!response.ok) throw new Error(`Server returned ${response.status}`);
+
+        const data = await response.json();
+        loader.style.display = "none";
+
+        document.getElementById("outputImage").src =
+            "data:image/jpeg;base64," + data.annotated_image;
+
+        if (data.detections.length === 0) {
+            result.textContent = "No pancreas detected.";
+        } else {
+            let summary = "";
+            data.detections.forEach((det, i) => {
+                summary += `Detection ${i + 1}:\n`;
+                summary += `Class: ${det.label}\n`;
+                summary += `Confidence: ${(det.score * 100).toFixed(2)}%\n\n`;
+            });
+            result.textContent = summary;
+        }
+
+    } catch (error) {
+        loader.style.display = "none";
+        result.textContent = " Error: " + error.message;
+    }
+}
+</script>
+</body>
+</html>
+

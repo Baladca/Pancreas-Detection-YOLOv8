@@ -1,0 +1,6 @@
+train: /home/admin123/Desktop/pancreas_project/dataset/train/images
+val: /home/admin123/Desktop/pancreas_project/dataset/valid/images
+
+nc: 2
+names: ['abnormal', 'normal']
+
